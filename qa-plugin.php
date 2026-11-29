@@ -11,6 +11,8 @@ qa_register_plugin_layer('qa-formatter-layer.php', 'Formatter Layer');
 qa_register_plugin_overrides('qa-formatter-overrides.php', 'Formatter Overrides');	
 
 qa_register_plugin_module('module', 'qa-formatter-admin.php', 'qa_formatter_admin', 'Formatter Admin');
+qa_register_plugin_module('page', 'qa-ocr-review-page.php', 'qa_ocr_review_page', 'OCR Review Queue');
+require_once __DIR__ . '/qa-ocr-verify.php';
 
 function qa_mathjax_is_feed_request() {
 	$request = qa_request();
@@ -124,8 +126,16 @@ function mathpix_get_text($imgurl) {
 	}
 	return $text;
 }
+/** Mathpix texts from the last mathpix_process_post_content() call, for queueing AI validation. */
+function mathpix_last_texts($set = null) {
+	static $texts = array();
+	if ($set !== null)
+		$texts = $set;
+	return $texts;
+}
 function mathpix_process_post_content($content, $process_options=false) {
 	$newcontent = $content;
+	$texts = array();
 	preg_match_all('/<img[^>]+>/i',$content, $imgTags, PREG_SET_ORDER);
 	//error_log(json_encode($imgTags));
 	for($l=0; $l < count($imgTags); $l++) {
@@ -137,6 +147,7 @@ function mathpix_process_post_content($content, $process_options=false) {
 			$imgsrc = html_entity_decode(str_ireplace( 'src="', '',  $image[0]));
 			$text = mathpix_get_text($imgsrc);
 			if($text) {
+				$texts[] = $text;
 				$newcontent .= "<p>".nl2br($text)."</p>";
 			}
 			else {//not used
@@ -169,12 +180,14 @@ function mathpix_process_post_content($content, $process_options=false) {
 	if($process_options) {
 		$newcontent = mathpix_process_options($newcontent);
 	}
+	mathpix_last_texts($texts);
 	return $newcontent;
 }
 function mathpix_process_post($postid, $content, $process_options = false) {
 	$newcontent = mathpix_process_post_content($content, $process_options);
 	if($content !== $newcontent) {
 		qa_post_set_content($postid, null, $newcontent, null, null, null,null, qa_get_logged_in_userid(), null, null);
+		qa_ocr_verify::enqueue($postid, $content, mathpix_last_texts(), $newcontent);
 	}
 }
 
