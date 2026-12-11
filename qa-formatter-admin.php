@@ -18,6 +18,14 @@ class qa_formatter_admin {
 		return $value;
 	}
 
+	private function defaultTemplates() {
+		return 'question, questions, blog, blogs, qp-quickeditcat-page, revisions, ask, activity, tag, user-activity, user-questions, user-answers, unanswered, search, qa, admin, home, user-list, userlists, custom, qp-quickedit-page, category, random-question, random-summary';
+	}
+
+	private function defaultContentSelectors() {
+		return '.qa-q-view-content, .qa-q-view-content1, .qa-q-item-content, .qa-a-item-content, .qa-c-item-content, .entry-content, .post-content, .qa-form-tall-text, #bv-content-area, .cc-user-content-container, .cc-user-content-wrapper';
+	}
+
 	function allow_template($template)
 	{
 		return ($template!='admin');
@@ -75,6 +83,10 @@ function typeset(code) {
 				return '0';
 			case 'qa-codecogs-render-endpoint':
 				return 'png.image';
+			case 'qa-formatter-templates':
+					return $this->defaultTemplates();
+			case 'qa-katex-content-selectors':
+					return $this->defaultContentSelectors();
 			default:
 				return null;
 
@@ -105,6 +117,8 @@ function typeset(code) {
 				qa_opt('qa-codecogs-meta-description-enable', '0');
 
 			qa_opt('qa-codecogs-render-endpoint', $this->normalizeCodecogsEndpoint(qa_post_text('qa-codecogs-render-endpoint')));
+			qa_opt('qa-formatter-templates', trim((string)qa_post_text('qa-formatter-templates')));
+			qa_opt('qa-katex-content-selectors', trim((string)qa_post_text('qa-katex-content-selectors')));
 
 			$ok = qa_lang('admin/options_saved');
 		}
@@ -140,6 +154,22 @@ function typeset(code) {
 				'tags' => 'NAME="qa-prettify-url"',
 				'value' => qa_opt('qa-prettify-url'),
 				'type' => 'text',
+				);
+		$fields[] = array(
+				'label' => 'Templates to enable formatter assets on (comma-separated)',
+				'tags' => 'NAME="qa-formatter-templates"',
+				'value' => qa_opt('qa-formatter-templates') !== null ? qa_opt('qa-formatter-templates') : $this->defaultTemplates(),
+				'type' => 'textarea',
+				'rows' => 4,
+				'note' => 'Use Question2Answer template names, separated by commas. For example: question, questions, random-question.',
+				);
+		$fields[] = array(
+				'label' => 'KaTeX content selectors (comma-separated CSS selectors)',
+				'tags' => 'NAME="qa-katex-content-selectors"',
+				'value' => qa_opt('qa-katex-content-selectors') !== null ? qa_opt('qa-katex-content-selectors') : $this->defaultContentSelectors(),
+				'type' => 'textarea',
+				'rows' => 4,
+				'note' => 'Content containers that need multiline-LaTeX preprocessing. AJAX-loaded quiz content should call typeset() after insertion.',
 				);
 		$fields[] = array(
 				'label' => 'Enable Math Rendering',
