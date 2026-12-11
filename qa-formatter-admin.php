@@ -18,6 +18,10 @@ class qa_formatter_admin {
 		return $value;
 	}
 
+	private function defaultTemplates() {
+		return 'question, questions, blog, blogs, qp-quickeditcat-page, revisions, ask, activity, tag, user-activity, user-questions, user-answers, unanswered, search, qa, admin, home, user-list, userlists, custom, qp-quickedit-page, category';
+	}
+
 	function allow_template($template)
 	{
 		return ($template!='admin');
@@ -75,6 +79,8 @@ function typeset(code) {
 				return '0';
 			case 'qa-codecogs-render-endpoint':
 				return 'png.image';
+			case 'qa-formatter-templates':
+				return $this->defaultTemplates();
 			default:
 				return null;
 
@@ -105,6 +111,7 @@ function typeset(code) {
 				qa_opt('qa-codecogs-meta-description-enable', '0');
 
 			qa_opt('qa-codecogs-render-endpoint', $this->normalizeCodecogsEndpoint(qa_post_text('qa-codecogs-render-endpoint')));
+			qa_opt('qa-formatter-templates', trim((string)qa_post_text('qa-formatter-templates')));
 
 			$ok = qa_lang('admin/options_saved');
 		}
@@ -140,6 +147,14 @@ function typeset(code) {
 				'tags' => 'NAME="qa-prettify-url"',
 				'value' => qa_opt('qa-prettify-url'),
 				'type' => 'text',
+				);
+		$fields[] = array(
+				'label' => 'Templates to enable formatter on (comma-separated)',
+				'tags' => 'NAME="qa-formatter-templates"',
+				'value' => qa_opt('qa-formatter-templates'),
+				'type' => 'textarea',
+				'rows' => 4,
+				'note' => 'Q2A template names, e.g. question, questions, random-question',
 				);
 		$fields[] = array(
 				'label' => 'Enable Math Rendering',

@@ -1,6 +1,18 @@
 <?php
 
 class qa_html_theme_layer extends qa_html_theme_base {
+
+	private function formatterTemplates()
+	{
+		$templates = qa_opt('qa-formatter-templates');
+		if (!is_string($templates) || trim($templates) === '') {
+			// fallback so the plugin never silently turns off everywhere
+			$templates = 'question, questions, blog, blogs, qp-quickeditcat-page, revisions, ask, activity, tag, user-activity, user-questions, user-answers, unanswered, search, qa, admin, home, user-list, userlists, custom, qp-quickedit-page, category';
+		}
+
+		return array_values(array_filter(array_map('trim', explode(',', $templates)), 'strlen'));
+	}
+
 	function get_pf_version()
 	{
 		return '1.1.3';
@@ -81,6 +93,7 @@ var _katexOpts = {
     throwOnError: false,
     strict: false
 };
+
 function _fixTextUnderscores(tex) {
     var re = /\\\\text(?:bf|it|rm|sf|tt|normal)?\\s*\\{/g;
     var result = "", i = 0, m;
@@ -226,6 +239,8 @@ function katexReady() {
     _patchKatex();
     /* Preprocess only specific content areas that may have multiline LaTeX in HTML */
     var contentAreas = document.querySelectorAll(".qa-q-view-content, .qa-q-view-content1, .qa-q-item-content, .qa-a-item-content, .qa-c-item-content, .entry-content, .post-content, .qa-form-tall-text, #bv-content-area");
+
+
     /* Run renderMathInElement FIRST so $...$ inline math is consumed before
        _preprocessDisplayMath.  If _preprocess ran first, the closing $ of an
        expression like $U \leq 4$ would be mistaken for the opening $ of the
@@ -252,6 +267,7 @@ function typeset(code) {
 }
 </script>
 		';
+
 	}
 
 	function getPreviewString()
@@ -311,14 +327,14 @@ typeset(() => {
 	{
 
 		qa_html_theme_base::body_suffix();
-		$allowed_templates = array("question", "questions", "blog", "blogs", "qp-quickeditcat-page", "revisions", "ask", "activity", "tag", "user-activity", "user-questions", "user-answers", "unanswered", "search", "qa", "admin", "home", 'user-list',  'userlists', 'custom', 'qp-quickedit-page', 'category');
-		if(in_array($this->template, $allowed_templates))
+		if(in_array($this->template, $this->formatterTemplates(), true))
 		{
 			if(qa_opt("qa-mathjax-enable"))
 			{
 				if(qa_opt('qa-katex-enable'))
 				{
 					$this->output($this->getKatexConfig());
+
 				}
 				else if(qa_opt('qa-mathjax-config'))
 				{
@@ -347,8 +363,7 @@ typeset(() => {
 	{
 
 		qa_html_theme_base::head_custom();
-		$allowed_templates = array("question", "questions", "blog", "blogs", "qp-quickeditcat-page", "revisions", "ask", "activity", "tag", "user-activity", "user-questions", "user-answers", "unanswered", "search", "qa", "admin", "home", 'user-list', 'userlists', 'custom', 'qp-quickedit-page');
-		if(in_array($this->template, $allowed_templates))
+		if(in_array($this->template, $this->formatterTemplates(), true))
 		{
 		if(qa_opt("qa-ckepreview-enable") && qa_opt("qa-prettify-enable"))
 		{
